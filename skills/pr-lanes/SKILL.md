@@ -2,9 +2,8 @@
 name: pr-lanes
 description: >
   Triage a pull request into review lanes (summary, intent, structure,
-  behaviour, understanding, remember, trust), one-line reason each, and surface the
-  pr-recall cards it touches. Use as the first pass on a PR, or to pick which
-  pr-* skill to run next.
+  behaviour, understanding, trust), one-line reason each. Use as the first pass
+  on a PR, or to pick which pr-* skill to run next.
 argument-hint: "<pr>"
 ---
 
@@ -12,10 +11,8 @@ argument-hint: "<pr>"
 
 The router. Tag the PR with every lane that fits, one line each, so Sat sees which
 of the other pr-* skills are worth running on it, and which PRs need nothing at all.
-Past decisions the PR touches go on top: a PR that quietly undoes one is the most
-expensive thing to miss.
 
-## Ground rules, shared by all seven pr-* skills
+## Ground rules, shared by all six pr-* skills
 
 - **Optional.** Nothing here gates a review or a merge; skipping this skill is always fine.
 - **Sat acts alone.** Every next step you name is one the user (Sat) can take by
@@ -25,9 +22,8 @@ expensive thing to miss.
   branch changes. No browser, database or running service, not even a read-only
   `SELECT`: no `psql`, no local Supabase or Docker stack. Read with `gh pr view|diff`,
   `gh issue view`, `gh api` GETs, `git fetch` (it adds objects, moves no branch),
-  `git show|log|diff|grep|blame|ls-tree|merge-base|config`, `jq`, `mktemp`, `wc`, `date`
-  and pr-recall's `python3 store.py`. Scratch files go under `/tmp`; pr-recall's card
-  store is the only thing any pr-* skill writes.
+  `git show|log|diff|grep|blame|ls-tree|merge-base|config`, `jq`, `mktemp`, `wc` and
+  `date`. Scratch files go under `/tmp`.
 - **Budgeted.** The budget is a ceiling, not a target: cut to fit. A line stays one
   line, never sub-bullets or a continuation. Each free-text field (a reason, question,
   claim, fact, correction) is at most 140 characters, in the text and in the JSON.
@@ -38,8 +34,8 @@ expensive thing to miss.
 
 ## Budget
 
-At most 3 recall lines (or the no-match line), then one line per lane (the summary
-line, then the no-lane line when nothing else holds). Nothing else.
+One line per lane (the summary line, then the no-lane line when nothing else holds).
+Nothing else.
 
 ## Acquire
 
@@ -66,26 +62,15 @@ git show <sha>:<path>; git grep -n '<symbol>' <sha>   # read the head without ch
   `gh api "repos/<owner/repo>/contents/<path>?ref=<sha>" -H 'Accept: application/vnd.github.raw'`
   and history with `gh api "repos/<owner/repo>/commits?path=<path>"`.
 
-## Step 1 — Recall
-
-Run pr-recall's **Match** procedure (`<this-skill-dir>/../pr-recall/SKILL.md`, section
-"Match") on this PR. Keep at most 3 hits, ordered `no` → `unclear` → `yes`. No store,
-or no card overlaps: print `Recall: no matching cards` after the pin, the line Match
-prints too, and emit `"recall": []`.
-
-`✗ decision · #812 — Streak days are computed server-side — useStreak.ts:41 recomputes them on the client`
-
-`✗` no, `?` unclear, `✓` yes.
-
-## Step 2 — Signals
+## Step 1 — Signals
 
 Read these from the metadata and the diff. They are also the JSON `signals`.
 
-- **Trust-class files** fire no lane but remember (see its row); `ignored_files` counts
-  them. Lockfiles, generated code, vendored deps, pure renames, formatting, version
-  bumps, config with no app logic; docs and prose specs (markdown QA or design specs),
-  whatever they change; translations, fixtures, snapshots; agent prompts, skills and
-  hooks (`CLAUDE.md`, `.claude/`, `.agents/`) unless they change a gate: review, merge,
+- **Trust-class files** fire no lane; `ignored_files` counts them. Lockfiles,
+  generated code, vendored deps, pure renames, formatting, version bumps, config with
+  no app logic; docs and prose specs (markdown QA or design specs), whatever they
+  change; translations, fixtures, snapshots; agent prompts, skills and hooks
+  (`CLAUDE.md`, `.claude/`, `.agents/`) unless they change a gate: review, merge,
   auto-merge, release or a CI skip. A gate change is meaningful: it fires `behaviour`
   and is sensitive `gate`; as in pr-story, the file's other lines add no category.
 - **Meaningful files** (`meaningful_files`): every other changed file. Only they fire
@@ -124,7 +109,7 @@ Read these from the metadata and the diff. They are also the JSON `signals`.
   quoted word (`(root)` is `':(top,glob)*'`), and keep the lowest count with its area:
   `git log --since="<date> 1 year ago" --author=<email> --format=%h <base> -- 'widgets' | wc -l`
 
-## Step 3 — Lanes
+## Step 2 — Lanes
 
 Test every lane against its trigger and tag each one that holds, in table order.
 
@@ -135,13 +120,12 @@ Test every lane against its trigger and tag each one that holds, in table order.
 | structure | ≥3 areas besides `(root)`, ≥10 meaningful files besides tests, ≥3 new abstractions, or a move or refactor at scale | `/pr-story` |
 | behaviour | a user can notice it (UI, copy, navigation, notifications, errors the user sees, public API or CLI output), including a sheet, toast or notification now shown a different number of times (a summary opening once per subscription change, not once per caller), or it changes a gate | `/pr-behaviour` |
 | understanding | `sensitive` is not empty, or the least familiar area has ≤2 commits | `/pr-check` |
-| remember | a recall hit reads `no`, the PR reverses a rule the repo writes down, or it writes down a new convention: a rule for code beyond its own lines, in `CLAUDE.md`, docs or a comment ("mount only from the bridge"), which fires this even in a Trust-class file. A comment explaining its own lines, or a decision that lives only in code, does not | `/pr-recall create` once merged |
 | trust | there are no meaningful files: every change is Trust-class | none |
 
 - **summary is always first.** Its line is fixed:
   `summary — what the PR does and how, in 15 seconds → /pr-summary`.
 - **trust is exclusive.** No meaningful files: print the trust line and no other lane
-  but summary and remember. Any meaningful file: trust never fires.
+  but summary. Any meaningful file: trust never fires.
 - No lane but summary holds: after the summary line, print
   `No lane: nothing else here needs another pr-* skill.`
 - On Sat's own PR, the intent line's next step is `/pr-intent <n> "<your why>"`.
@@ -151,42 +135,37 @@ Test every lane against its trigger and tag each one that holds, in table order.
 
 Line: `<lane> — <reason> → <next>`
 
-Done when all seven lanes were tested, and each tagged lane has exactly one line.
+Done when all six lanes were tested, and each tagged lane has exactly one line.
 
 ## Output
 
 ```
 pr-zone/przone-app#971 @ 3f9c2ab
-✗ decision · #812 — Streak days are computed server-side — useStreak.ts:41 recomputes them on the client
 summary — what the PR does and how, in 15 seconds → /pr-summary
 intent — adds POST /streaks/freeze (api/streaks.ts) for ticket PZ-88 → /pr-intent
 understanding — money: spends an IAP entitlement in purchase.ts; Sat has 0 commits in api before this PR → /pr-check
-remember — reverses #812: streak days move to the client → /pr-recall create once merged
 ```
 
 ```json
 {
-  "schema": "pr-skills/lanes/v2",
+  "schema": "pr-skills/lanes/v3",
   "pr": {"repo": "pr-zone/przone-app", "number": 971, "url": "https://github.com/pr-zone/przone-app/pull/971", "head_sha": "<40-hex>"},
   "generated_at": "2026-09-27T09:14:00Z",
   "own": false,
-  "recall": [
-    {"card_id": "pr-zone/przone-app#812-1", "pr": 812, "kind": "decision", "fact": "Streak days are computed server-side", "still_true": "no", "why": "useStreak.ts:41 recomputes them on the client"}
-  ],
   "lanes": [
     {"lane": "summary", "reason": "what the PR does and how, in 15 seconds", "next": "pr-summary"},
     {"lane": "intent", "reason": "adds POST /streaks/freeze (api/streaks.ts) for ticket PZ-88", "next": "pr-intent"},
-    {"lane": "understanding", "reason": "money: spends an IAP entitlement in purchase.ts; Sat has 0 commits in api before this PR", "next": "pr-check"},
-    {"lane": "remember", "reason": "reverses #812: streak days move to the client", "next": "pr-recall"}
+    {"lane": "understanding", "reason": "money: spends an IAP entitlement in purchase.ts; Sat has 0 commits in api before this PR", "next": "pr-check"}
   ],
   "signals": {"meaningful_files": 6, "ignored_files": 2, "areas": ["api", "app"], "new_abstractions": 2, "author": "other", "ticket": "PZ-88", "sensitive": ["money"], "familiarity": {"area": "api", "commits": 0}}
 }
 ```
 
-`lane` is one of `summary|intent|structure|behaviour|understanding|remember|trust`, and
+`lane` is one of `summary|intent|structure|behaviour|understanding|trust`, and
 `lanes` always opens with the summary entry; `next` is the skill name, or `null` for
-trust. `still_true` is `yes|no|unclear`. `sensitive` holds
+trust. `sensitive` holds
 `auth|money|data|security|concurrency|contract|gate`; `familiarity` is `null` with no
 meaningful files. **v2**: v1's `sensitive` held `ui|schema|money|auth`, and its
 `familiarity` was a bare number. `summary` joined v2 later as an added lane value; a
-reader that skips lanes it doesn't know is unaffected.
+reader that skips lanes it doesn't know is unaffected. **v3**: drops the `recall` array
+and the `remember` lane, both of which fed the retired pr-recall card store.
