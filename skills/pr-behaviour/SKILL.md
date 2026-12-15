@@ -13,7 +13,7 @@ What the PR does to the person using the product, not to the code. Every change 
 difference between two states you have read: the before-state at the merge base and
 the after-state at the head.
 
-## Ground rules, shared by all seven pr-* skills
+## Ground rules, shared by all six pr-* skills
 
 - **Optional.** Nothing here gates a review or a merge; skipping this skill is always fine.
 - **Sat acts alone.** Every next step you name is one the user (Sat) can take by
@@ -23,9 +23,8 @@ the after-state at the head.
   branch changes. No browser, database or running service, not even a read-only
   `SELECT`: no `psql`, no local Supabase or Docker stack. Read with `gh pr view|diff`,
   `gh issue view`, `gh api` GETs, `git fetch` (it adds objects, moves no branch),
-  `git show|log|diff|grep|blame|ls-tree|merge-base|config`, `jq`, `mktemp`, `wc`, `date`
-  and pr-recall's `python3 store.py`. Scratch files go under `/tmp`; pr-recall's card
-  store is the only thing any pr-* skill writes.
+  `git show|log|diff|grep|blame|ls-tree|merge-base|config`, `jq`, `mktemp`, `wc` and
+  `date`. Scratch files go under `/tmp`.
 - **Budgeted.** The budget is a ceiling, not a target: cut to fit. A line stays one
   line, never sub-bullets or a continuation. Each free-text field (a reason, question,
   claim, fact, correction) is at most 140 characters, in the text and in the JSON.
